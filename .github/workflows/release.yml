@@ -1,0 +1,248 @@
+name: Check, Build & Release (Win / macOS / Linux)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    name: Cross-Platform Check (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: "1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install FFmpeg (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Install FFmpeg with libass (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew install ffmpeg-full
+          echo "$(brew --prefix ffmpeg-full)/bin" >> "$GITHUB_PATH"
+
+      - name: Install FFmpeg (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: choco install ffmpeg -y
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Test & build React Studio frontend
+        working-directory: frontend
+        run: |
+          bun install --frozen-lockfile
+          bun test
+          bun run build
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Sync Python test dependencies (locked)
+        run: uv sync --frozen --python 3.11 --extra dev
+
+      - name: Lint with ruff
+        run: uv run ruff check src tests scripts
+
+      - name: Run pytest suite
+        run: uv run pytest -v
+
+      - name: Verify CLI commands
+        run: |
+          uv run mimisub providers
+          uv run mimisub doctor --skip-network
+
+  package:
+    name: Build Portable Package (${{ matrix.os }})
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: "1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download static FFmpeg/FFprobe (Linux x86_64)
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p static_ffmpeg
+          curl -fsSL "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz" -o ffmpeg.tar.xz
+          tar -xJf ffmpeg.tar.xz
+          cp ffmpeg-master-latest-linux64-gpl/bin/ffmpeg static_ffmpeg/
+          cp ffmpeg-master-latest-linux64-gpl/bin/ffprobe static_ffmpeg/
+          chmod +x static_ffmpeg/ffmpeg static_ffmpeg/ffprobe
+
+      - name: Download static FFmpeg/FFprobe (Windows x64)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path static_ffmpeg | Out-Null
+          Invoke-WebRequest -Uri "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip" -OutFile ffmpeg.zip
+          Expand-Archive -Path ffmpeg.zip -DestinationPath ffmpeg_tmp -Force
+          $binDir = Get-ChildItem -Path ffmpeg_tmp -Directory | Select-Object -First 1
+          Copy-Item "$($binDir.FullName)\bin\ffmpeg.exe" static_ffmpeg\
+          Copy-Item "$($binDir.FullName)\bin\ffprobe.exe" static_ffmpeg\
+
+      - name: Download static FFmpeg/FFprobe (macOS arm64/x64)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p static_ffmpeg
+          ARCH="$(uname -m)"
+          if [ "$ARCH" = "arm64" ]; then
+            curl -fsSL "https://ffmpeg.martin-riedl.de/redirect/latest/macos/arm64/snapshot/ffmpeg.zip" -o ff.zip
+            curl -fsSL "https://ffmpeg.martin-riedl.de/redirect/latest/macos/arm64/snapshot/ffprobe.zip" -o fp.zip
+          else
+            curl -fsSL "https://ffmpeg.martin-riedl.de/redirect/latest/macos/amd64/snapshot/ffmpeg.zip" -o ff.zip
+            curl -fsSL "https://ffmpeg.martin-riedl.de/redirect/latest/macos/amd64/snapshot/ffprobe.zip" -o fp.zip
+          fi
+          unzip -o ff.zip -d static_ffmpeg
+          unzip -o fp.zip -d static_ffmpeg
+          chmod +x static_ffmpeg/ffmpeg static_ffmpeg/ffprobe
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Test & compile React Studio web_dist
+        working-directory: frontend
+        run: |
+          bun install --frozen-lockfile
+          bun test
+          bun run build
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Sync build dependencies (locked)
+        run: uv sync --frozen --python 3.11 --extra build
+
+      - name: Build zero-install portable bundle (with static FFmpeg)
+        run: uv run python scripts/build_portable.py --ffmpeg-dir static_ffmpeg
+
+      - name: Smoke-test frozen portable executable (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $exe = ".\dist\MimiSub\MimiSub.exe"
+          $wv2 = Get-ChildItem -Path ".\dist\MimiSub" -Recurse -Filter "Microsoft.Web.WebView2.Core.dll" | Select-Object -First 1
+          $pyrt = Get-ChildItem -Path ".\dist\MimiSub" -Recurse -Filter "Python.Runtime.dll" | Select-Object -First 1
+          if (-not $wv2) { throw "Missing bundled Microsoft.Web.WebView2.Core.dll in Windows portable bundle!" }
+          if (-not $pyrt) { throw "Missing bundled Python.Runtime.dll in Windows portable bundle!" }
+          Write-Host "Verified WebView2 DLL: $($wv2.FullName)"
+          Write-Host "Verified Python.Runtime DLL: $($pyrt.FullName)"
+
+          $p = Start-Process -FilePath $exe -ArgumentList "doctor","--skip-network" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Frozen MimiSub.exe doctor smoke test failed with exit code $($p.ExitCode)" }
+
+          $srv = Start-Process -FilePath $exe -ArgumentList "web","--port","18765","--no-open" -PassThru
+          try {
+            $ok = $false
+            for ($i = 0; $i -lt 40; $i++) {
+              if ($srv.HasExited) { throw "Frozen MimiSub.exe web exited prematurely with code $($srv.ExitCode)" }
+              try {
+                $r = Invoke-WebRequest -Uri "http://127.0.0.1:18765/api/health" -UseBasicParsing -TimeoutSec 2
+                if ($r.StatusCode -eq 200) {
+                  $r2 = Invoke-WebRequest -Uri "http://127.0.0.1:18765/" -UseBasicParsing -TimeoutSec 2
+                  $r3 = Invoke-WebRequest -Uri "http://127.0.0.1:18765/api/plugins" -UseBasicParsing -TimeoutSec 2
+                  if ($r2.StatusCode -eq 200 -and $r3.StatusCode -eq 200) {
+                    Write-Host "Windows frozen web server healthy: $($r.Content)"
+                    if ($r.Content -notmatch '"ffmpeg_ok":true') { throw "Bundled FFmpeg not detected on Windows!" }
+                    $ok = $true
+                    break
+                  }
+                }
+              } catch {
+                Start-Sleep -Milliseconds 250
+              }
+            }
+            if (-not $ok) { throw "Timed out waiting for frozen MimiSub.exe web server on Windows" }
+          } finally {
+            if (-not $srv.HasExited) { Stop-Process -Id $srv.Id -Force -ErrorAction SilentlyContinue }
+          }
+
+      - name: Smoke-test frozen portable executable (Linux / macOS)
+        if: runner.os != 'Windows'
+        run: |
+          if [ -x "./dist/MimiSub/MimiSub.app/Contents/MacOS/MimiSub" ]; then
+            EXE="./dist/MimiSub/MimiSub.app/Contents/MacOS/MimiSub"
+          elif [ -x "./dist/MimiSub/MimiSub" ]; then
+            EXE="./dist/MimiSub/MimiSub"
+          else
+            echo "Frozen MimiSub binary not found!" >&2
+            exit 1
+          fi
+          echo "Testing frozen binary: $EXE"
+          "$EXE" doctor --skip-network
+
+          "$EXE" web --port 18765 --no-open &
+          SRV_PID=$!
+          trap 'kill "$SRV_PID" 2>/dev/null || true' EXIT
+
+          OK=0
+          for i in $(seq 1 40); do
+            if ! kill -0 "$SRV_PID" 2>/dev/null; then
+              echo "Frozen MimiSub web exited prematurely!" >&2
+              exit 1
+            fi
+            if HEALTH="$(curl -fsS --max-time 2 http://127.0.0.1:18765/api/health 2>/dev/null)"; then
+              curl -fsS --max-time 2 http://127.0.0.1:18765/ >/dev/null
+              curl -fsS --max-time 2 http://127.0.0.1:18765/api/plugins >/dev/null
+              echo "Frozen web server healthy: $HEALTH"
+              echo "$HEALTH" | grep -q '"ffmpeg_ok":true' || { echo "Bundled FFmpeg not detected!" >&2; exit 1; }
+              OK=1
+              break
+            fi
+            sleep 0.25
+          done
+          if [ "$OK" -ne 1 ]; then
+            echo "Timed out waiting for frozen MimiSub web server" >&2
+            exit 1
+          fi
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MimiSub-portable-${{ matrix.os }}
+          path: dist/MimiSub-portable-*
+
+  publish:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all portable bundles
+        uses: actions/download-artifact@v4
+        with:
+          path: release_assets
+          merge-multiple: true
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release_assets/*
+          generate_release_notes: true

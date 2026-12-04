@@ -1,0 +1,309 @@
+@import "tailwindcss";
+
+/* Sakura Starlight Anime Theme Palette */
+@theme {
+  --color-zinc-950: #131022;
+  --color-zinc-900: #1d1833;
+  --color-zinc-800: #2b2349;
+  --color-zinc-700: #3d3363;
+  --color-zinc-600: #5c4f8a;
+  --color-zinc-500: #8f82b5;
+  --color-zinc-400: #b8aed6;
+  --color-zinc-300: #ddd6f3;
+  --color-zinc-200: #f1ebff;
+  --color-zinc-100: #fdf7ff;
+
+  --color-indigo-600: #d6468c;
+  --color-indigo-500: #e85d9e;
+  --color-indigo-400: #f687bd;
+  --color-indigo-300: #fbc4e2;
+  --color-indigo-200: #fde3f1;
+
+  --font-sans:
+    "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont,
+    "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei",
+    "Hiragino Sans GB", "Noto Sans CJK SC", "Source Han Sans SC",
+    system-ui, sans-serif;
+  --font-mono:
+    "Cascadia Mono", "Consolas", "SFMono-Regular", Menlo, Monaco,
+    ui-monospace, monospace;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    text-rendering: optimizeLegibility;
+    background-color: #131022;
+    background-image:
+      radial-gradient(620px circle at 10% -6%, rgba(255, 133, 192, 0.16), transparent 62%),
+      radial-gradient(560px circle at 92% 4%, rgba(167, 139, 250, 0.15), transparent 60%),
+      radial-gradient(520px circle at 50% 106%, rgba(110, 231, 183, 0.09), transparent 60%);
+    background-attachment: fixed;
+    color: #fdf7ff;
+  }
+
+  select option,
+  select optgroup {
+    background-color: #211b3b;
+    color: #fdf7ff;
+  }
+
+  /* Soft sakura-lavender custom scrollbars */
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(244, 138, 192, 0.3);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(244, 138, 192, 0.55);
+  }
+}
+
+/* Soft manga-dot dropzone pattern */
+.studio-grid-bg {
+  background-image: radial-gradient(rgba(249, 168, 212, 0.2) 1.2px, transparent 1.2px);
+  background-size: 20px 20px;
+}
+
+/* Dreamy frosted anime glass card */
+.anime-card {
+  background: linear-gradient(
+    180deg,
+    rgba(35, 29, 60, 0.84) 0%,
+    rgba(25, 20, 44, 0.86) 100%
+  );
+  border: 1px solid rgba(251, 207, 232, 0.16);
+  box-shadow:
+    0 12px 32px -18px rgba(10, 6, 24, 0.85),
+    inset 0 1px 0 rgba(255, 228, 244, 0.12);
+}
+
+/* Candy sakura-to-violet bouncy primary CTA */
+.anime-cta {
+  background: linear-gradient(135deg, #f468a8 0%, #d56ce8 55%, #8f7dff 100%);
+  box-shadow:
+    0 10px 24px -8px rgba(244, 104, 168, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+}
+.anime-cta:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow:
+    0 14px 28px -8px rgba(244, 104, 168, 0.68),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.anime-cta:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+/* Subtle drifting sakura petals & twinkling anime stars */
+@keyframes sakura-float {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.45;
+  }
+  85% {
+    opacity: 0.35;
+  }
+  100% {
+    transform: translate3d(42px, 108vh, 0) rotate(260deg);
+    opacity: 0;
+  }
+}
+
+@keyframes star-twinkle {
+  0%,
+  100% {
+    opacity: 0.22;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes mascot-bob {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.sakura-petal {
+  position: absolute;
+  top: -8vh;
+  width: 11px;
+  height: 7px;
+  border-radius: 75% 25% 70% 30% / 65% 35% 65% 35%;
+  background: linear-gradient(135deg, rgba(255, 192, 224, 0.85), rgba(244, 114, 182, 0.55));
+  animation: sakura-float linear infinite;
+}
+
+.anime-twinkle {
+  animation: star-twinkle 3.8s ease-in-out infinite;
+}
+
+.mascot-bob {
+  animation: mascot-bob 3.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sakura-petal,
+  .anime-twinkle,
+  .mascot-bob {
+    animation: none;
+  }
+}
+
+.sub-outline {
+  text-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.95),
+    0 0 3px rgba(0, 0, 0, 0.95),
+    1px 1px 0 rgba(0, 0, 0, 0.9),
+    -1px -1px 0 rgba(0, 0, 0, 0.9),
+    1px -1px 0 rgba(0, 0, 0, 0.9),
+    -1px 1px 0 rgba(0, 0, 0, 0.9);
+}
+
+.brand-title {
+  background-image: linear-gradient(90deg, #fbcfe8 0%, #f5d0fe 52%, #bae6fd 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ============================================================================
+   Sakura Cream Light Theme (`html.light`)
+   ============================================================================ */
+html.light {
+  color-scheme: light;
+
+  --color-zinc-950: #fff6fa;
+  --color-zinc-900: #ffffff;
+  --color-zinc-800: #f8e9f2;
+  --color-zinc-700: #edd4e4;
+  --color-zinc-600: #cfaec4;
+  --color-zinc-500: #6f5878;
+  --color-zinc-400: #563f61;
+  --color-zinc-300: #3f2b4b;
+  --color-zinc-200: #352340;
+  --color-zinc-100: #251730;
+
+  --color-indigo-600: #be2d74;
+  --color-indigo-500: #db448e;
+  --color-indigo-400: #c43279;
+  --color-indigo-300: #a82566;
+  --color-indigo-200: #8c1b54;
+
+  --color-pink-300: #c7387f;
+  --color-pink-200: #ae276c;
+  --color-pink-100: #8b1a55;
+
+  --color-emerald-400: #059669;
+  --color-emerald-300: #047857;
+  --color-emerald-200: #065f46;
+  --color-emerald-950: #ecfdf5;
+
+  --color-amber-400: #d97706;
+  --color-amber-300: #b45309;
+  --color-amber-200: #92400e;
+  --color-amber-100: #78350f;
+  --color-amber-950: #fffbeb;
+
+  --color-violet-300: #6d28d9;
+  --color-violet-200: #5b21b6;
+
+  --color-rose-400: #e11d48;
+  --color-rose-300: #be123c;
+  --color-rose-200: #9f1239;
+  --color-rose-950: #fff1f2;
+
+  --color-sky-300: #0284c7;
+}
+
+html.light body {
+  -webkit-font-smoothing: auto;
+  background-color: #fff6fa;
+  background-image:
+    radial-gradient(640px circle at 8% -8%, rgba(255, 165, 208, 0.34), transparent 60%),
+    radial-gradient(560px circle at 92% 4%, rgba(196, 181, 253, 0.28), transparent 60%),
+    radial-gradient(520px circle at 50% 106%, rgba(167, 243, 208, 0.22), transparent 60%);
+  color: #251730;
+}
+
+html.light select option,
+html.light select optgroup {
+  background-color: #ffffff;
+  color: #251730;
+}
+
+html.light .anime-card {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(255, 249, 253, 0.94) 100%
+  );
+  border: 1px solid rgba(219, 112, 166, 0.22);
+  box-shadow:
+    0 12px 30px -18px rgba(180, 90, 145, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+html.light .brand-title {
+  background-image: linear-gradient(90deg, #db448e 0%, #9333ea 55%, #0ea5e9 100%);
+}
+
+html.light .studio-grid-bg {
+  background-image: radial-gradient(rgba(219, 68, 142, 0.2) 1.2px, transparent 1.2px);
+}
+
+html.light .sakura-petal {
+  background: linear-gradient(135deg, rgba(255, 160, 205, 0.85), rgba(244, 114, 182, 0.6));
+}
+
+/* Keep crisp dark ink for text-white headings/inputs in light mode, while preserving white on solid pills & video overlays */
+html.light .text-white {
+  color: #251730;
+}
+html.light .anime-cta,
+html.light .anime-cta.text-white,
+html.light .bg-indigo-500.text-white,
+html.light .bg-emerald-500.text-white,
+html.light .hover\:bg-indigo-500:hover,
+html.light .video-overlay-sub,
+html.light .video-overlay-sub .text-white,
+html.light .video-overlay-sub .text-zinc-200\/95 {
+  color: #ffffff;
+}
+html.light .bg-emerald-500.text-zinc-950 {
+  color: #ffffff;
+}
+html.light .bg-amber-500.text-zinc-950 {
+  color: #251730;
+}
+html.light .border-white\/5,
+html.light .border-white\/10,
+html.light .border-white\/15 {
+  border-color: rgba(190, 95, 148, 0.2);
+}
+html.light .hover\:bg-white\/5:hover {
+  background-color: rgba(219, 68, 142, 0.08);
+}

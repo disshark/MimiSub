@@ -1,0 +1,15 @@
+# 动漫专有名词术语表示例（支持 YAML / JSON / CSV / TXT）
+# 用法：mimisub run ep01.mp4 --glossary configs/glossary.example.yaml
+entries:
+  - src: フリーレン
+    dst: 芙莉莲
+    note: 女主角，精灵魔法使，语气平淡克制
+  - src: フェルン
+    dst: 菲伦
+    note: 女性，使用敬语称呼芙莉莲为「芙莉莲大人」
+  - src: ヒンメル
+    dst: 辛美尔
+    note: 勇者，男性
+  - src: ゾルトラーク
+    dst: 一般攻击魔法
+    note: 专有魔法名称

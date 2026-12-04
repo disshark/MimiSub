@@ -1,0 +1,43 @@
+# MimiSub 全云端 API 配置示例（无需独立显卡，普通轻薄本即可运行）
+# 使用前设置环境变量（或在下方 api_key 中填写）：
+#   export GROQ_API_KEY="gsk_..."
+#   export DEEPSEEK_API_KEY="sk-..."
+# 运行：
+#   mimisub run ep01.mp4 -c configs/cloud-api.example.yaml
+
+demucs:
+  enabled: false
+
+asr:
+  mode: api
+  provider: groq
+  language: ja
+  api_base_url: https://api.groq.com/openai/v1
+  api_key: ""
+  api_key_env: GROQ_API_KEY
+  api_model: whisper-large-v3
+  api_response_format: verbose_json
+  api_max_chunk_sec: 900
+  filter_hallucinations: true
+
+translator:
+  mode: api
+  provider: deepseek
+  base_url: https://api.deepseek.com/v1
+  api_key: ""
+  api_key_env: DEEPSEEK_API_KEY
+  model: deepseek-chat
+  prompt_preset: general
+  temperature: 0.2
+  batch_size: 25
+  context_lines: 8
+  glossary_path: null
+  disable_thinking: true
+
+subtitle:
+  format: both
+
+video:
+  embed_mode: soft
+
+use_cache: true

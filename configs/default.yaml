@@ -1,0 +1,78 @@
+# MimiSub 默认配置文件（全本地 AI 模式）
+# 也可使用全云端免显卡配置：configs/cloud-api.example.yaml
+# 查看全部内置预设：mimisub providers
+
+demucs:
+  # 动漫 BGM / 打斗音效较重时建议开启（需安装 extra: demucs；纯云端 API 用户保持 false 即可）
+  enabled: false
+  model: htdemucs
+  device: auto         # auto / cuda / cpu
+  shifts: 1
+
+asr:
+  # 运行模式：local（本地 faster-whisper）或 api（云端 OpenAI 兼容 /audio/transcriptions）
+  mode: local
+  provider: local_anime_whisper
+
+  # --- 本地模式参数 ---
+  # 推荐模型：litagin/anime-whisper-ct2 / kotoba-tech/kotoba-whisper-v2.0-faster / large-v3-turbo
+  model: litagin/anime-whisper-ct2
+  language: ja
+  device: auto         # auto / cuda / cpu
+  compute_type: auto   # auto / float16 / int8_float16 / int8
+  beam_size: 5
+  vad_filter: true
+  vad_min_silence_ms: 500
+  # 注意：使用 anime-whisper 时请保持 initial_prompt 为 null
+  initial_prompt: null
+  condition_on_previous_text: false
+
+  # --- 云端 API 模式参数（当 mode: api 时生效）---
+  api_base_url: https://api.groq.com/openai/v1
+  api_key: ""                  # 可直接填写，或留空自动读取 api_key_env 指定环境变量
+  api_key_env: GROQ_API_KEY
+  api_model: whisper-large-v3
+  api_response_format: verbose_json
+  api_timeout_sec: 300.0
+  api_max_chunk_sec: 900       # 长音频每 15 分钟自动压缩切分 MP3，避免超过 25MB 上传上限
+  api_max_retries: 3
+
+  filter_hallucinations: true
+
+translator:
+  # 运行模式：local（Ollama / SakuraLLM / LM Studio）或 api（DeepSeek / Gemini / OpenAI / 通义千问等）
+  mode: local
+  provider: ollama
+  base_url: http://127.0.0.1:11434/v1
+  api_key: ollama              # 云端模式建议留空并通过环境变量（如 DEEPSEEK_API_KEY）注入
+  api_key_env: null
+  model: qwen3:14b
+  prompt_preset: general       # general / sakura
+  temperature: 0.2
+  batch_size: 20
+  context_lines: 6
+  timeout_sec: 120.0
+  max_retries: 2
+  glossary_path: null
+  disable_thinking: true
+
+subtitle:
+  format: both                 # bilingual_ass / zh_ass / zh_srt / bilingual_srt / both
+  zh_font: Noto Sans CJK SC
+  zh_font_size: 56
+  jp_font: Noto Sans CJK JP
+  jp_font_size: 34
+  play_res_x: 1920
+  play_res_y: 1080
+  margin_v_zh: 42
+  margin_v_jp: 105
+
+video:
+  embed_mode: soft             # none / soft (无损 MKV) / hard (压制 MP4)
+  crf: 18
+  preset: medium
+  ffmpeg_path: ffmpeg
+  ffprobe_path: ffprobe
+
+use_cache: true
+cache_dir_name: .mimisub_cache
